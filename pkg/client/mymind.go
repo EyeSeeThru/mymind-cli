@@ -199,14 +199,19 @@ func (c *Client) uploadBlob(data []byte, filename string, args map[string]interf
 	})
 }
 
-// UpdateObject updates an object's title or summary.
+// UpdateObject updates an object's title, summary, or completed status (v0.7.0).
 func (c *Client) UpdateObject(id string, args map[string]interface{}, opts mymindhttp.RequestOptions) (interface{}, error) {
 	body := map[string]interface{}{}
-	if v := args["title"]; v != nil {
+	if v, ok := args["title"]; ok && v != nil && v != "" {
 		body["title"] = v
 	}
-	if v := args["summary"]; v != nil {
+	if v, ok := args["summary"]; ok && v != nil && v != "" {
 		body["summary"] = v
+	}
+	// "completed" is a boolean; caller must use Changed() semantics so we
+	// forward it whenever it's present (including false to un-mark).
+	if v, ok := args["completed"]; ok && v != nil {
+		body["completed"] = v
 	}
 	data, _ := json.Marshal(body)
 	return c.http.Request("PATCH", "/objects/"+id, mymindhttp.RequestOptions{

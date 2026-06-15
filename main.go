@@ -514,21 +514,28 @@ func objectsUpdateCmd() *cobra.Command {
 	update := &cobra.Command{
 		Use:   "update <id>",
 		Args:  cobra.ExactArgs(1),
-		Short: "Update title or summary",
+		Short: "Update title, summary, or completion",
 	}
 	update.Flags().String("title", "", "New title")
 	update.Flags().String("summary", "", "New summary")
+	update.Flags().Bool("completed", false, "Mark object complete (true) or incomplete (false)")
 	update.RunE = func(cmd *cobra.Command, args []string) error {
 		title, _ := cmd.Flags().GetString("title")
 		summary, _ := cmd.Flags().GetString("summary")
-		if title == "" && summary == "" {
-			return &errors.UserError{Message: "provide --title or --summary"}
+		completedSet := cmd.Flags().Changed("completed")
+		completed, _ := cmd.Flags().GetBool("completed")
+		if title == "" && summary == "" && !completedSet {
+			return &errors.UserError{Message: "provide --title, --summary, or --completed"}
+		}
+		body := map[string]interface{}{"title": title, "summary": summary}
+		if completedSet {
+			body["completed"] = completed
 		}
 		c, err := clientFromAuth()
 		if err != nil {
 			return err
 		}
-		result, err := c.UpdateObject(args[0], map[string]interface{}{"title": title, "summary": summary}, requestOpts())
+		result, err := c.UpdateObject(args[0], body, requestOpts())
 		if err != nil {
 			return err
 		}
